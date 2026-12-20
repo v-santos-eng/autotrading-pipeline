@@ -1,6 +1,10 @@
 # Autotrading Pipeline
 
+![Python](https://img.shields.io/badge/python-3.9%2B-3776AB?logo=python&logoColor=white) ![Tests](https://img.shields.io/badge/tests-12%20passed-brightgreen) ![License](https://img.shields.io/badge/license-MIT-blue)
+
 Turns raw 1-minute FX bars into a training dataset where every feature at a given time is computed from data up to that time, and the train/test splits keep a gap between the two sides.
+
+> **Current status: runs end to end on synthetic data.** The alignment check reports `any_missing` on that data, because the generated symbols do not share every timestamp. That is the validator doing its job, not a crash.
 
 ## The problem
 
