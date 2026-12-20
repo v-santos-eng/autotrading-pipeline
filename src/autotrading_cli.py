@@ -9,7 +9,7 @@ def main():
     """Dispatch to appropriate script based on command name."""
     if len(sys.argv) < 2 or sys.argv[1] in ['--help', '-h', 'help']:
         print("AutoTrading Pipeline CLI v0.1.0")
-        print("High-integrity FX data pipeline with walk-forward cross-validation")
+        print("FX data pipeline with causal features and walk-forward splits")
         print("\nUsage: autotrading <command> [args...]")
         print("\nAvailable commands:")
         print("  generate    - Generate synthetic FX data")
@@ -31,12 +31,12 @@ def main():
         print("  autotrading train                       # Train models on CV splits")
         print("  autotrading evaluate --comprehensive-report  # Evaluate models")
         print("  autotrading checksums                   # Verify data integrity")
-        print("\nFor more information, visit: https://github.com/your-repo/autotrading-pipeline")
+        print("\nFor more information, visit: https://github.com/v-santos-eng/autotrading-pipeline")
         sys.exit(0)
     
     if sys.argv[1] in ['--version', '-v', 'version']:
         print("AutoTrading Pipeline CLI v0.1.0")
-        print("High-integrity FX data pipeline with walk-forward cross-validation")
+        print("FX data pipeline with causal features and walk-forward splits")
         print("Built with reproducibility and temporal consistency in mind")
         sys.exit(0)
     

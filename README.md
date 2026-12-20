@@ -1,117 +1,51 @@
 # Autotrading Pipeline
 
-High-integrity autotrading dataset pipeline ensuring temporal consistency, statistical robustness, and zero information leakage.
+Turns raw 1-minute FX bars into a training dataset where every feature at a given time is computed from data up to that time, and the train/test splits keep a gap between the two sides.
 
-## Features
+## The problem
 
-- **Leakage-safe causal feature engineering** - All features use only past data
-- **Multi-asset time-series alignment** - Configurable join strategies (inner/left/outer)
-- **Walk-forward cross-validation** - With embargo and purging to prevent data leakage
-- **Deterministic reproducibility** - Fixed seeds and checksums for audit trails
-- **Comprehensive validation** - Schema, price logic, time consistency, and missingness checks
-- **Parquet-based storage** - Immutable artifacts with versioned manifests
+A model trained on time series can look accurate for the wrong reason: a feature that quietly uses a future price, or a test set that overlaps the training period. Both mistakes inflate the result and neither shows up until the model meets new data. This pipeline is built so those two mistakes cannot happen by construction.
 
-## Installation
+## What it does
+
+- Generates synthetic 1-minute OHLCV data for seven FX symbols, so the whole pipeline runs without a data vendor.
+- Filters bars to trading hours and fixes timestamps to UTC (`scripts/normalize_raw.py`).
+- Aligns the symbols onto common timestamps (`scripts/align_symbols.py`).
+- Computes features from past bars only: returns, volatility, moving average, RSI, spread, volume imbalance and cross-sectional ranks (`scripts/compute_features.py`).
+- Adds forward-return labels, kept in a separate stage from the features (`scripts/compute_labels.py`).
+- Checks each stage for schema errors, impossible prices, broken time order and missing values (`scripts/validate_pipeline.py`).
+- Exports walk-forward train/test folds with an embargo gap between train and test, so labels near the boundary cannot leak across it (`scripts/export_walk_forward_splits.py`).
+- Writes Parquet files with a JSON manifest per stage, recording what was produced.
+
+## Stack
+
+Python 3.9+ · pandas · NumPy · scikit-learn · PyArrow · Click · pytest
+
+## Running it
 
 ```bash
 pip install -e .
-```
-
-For development:
-```bash
-pip install -e ".[dev]"
-```
-
-## Quick Start
-
-Generate synthetic FX data and run the full pipeline:
-
-```bash
-# Run complete pipeline
-autotrading pipeline
-
-# Or run individual steps
-autotrading generate      # Generate synthetic 1-min OHLCV data
-autotrading normalize     # Normalize and calendar-filter
-autotrading align        # Align multi-asset time series
-autotrading features     # Compute causal features
-autotrading labels       # Add forward returns and classification
-autotrading validate     # Validate all pipeline outputs
-```
-
-## Pipeline Architecture
-
-```
-raw/               →  normalized/      →  aligned/        →  features/       →  labels/
-1-min OHLCV         Calendar-filtered    Multi-asset        Causal features    Forward returns
-                    Timezone-fixed       aligned            No look-ahead      Classification
-```
-
-## Configuration
-
-The pipeline uses sensible defaults but can be customized via:
-- Command-line arguments (see `--help` on any script)
-- JSON configuration files in `data/configs/`
-- Environment variables for paths and parameters
-
-## Validation
-
-Each pipeline stage includes comprehensive validation:
-- **Schema validation** - Column types and required fields
-- **Price logic checks** - OHLC relationships, no negative prices
-- **Time consistency** - Monotonic timestamps, no duplicates
-- **Missingness analysis** - Per-column statistics and patterns
-
-## Walk-Forward Cross-Validation
-
-Generate embargoed CV splits for robust backtesting:
-
-```bash
-autotrading splits --folds 5 --test-days 30 --embargo-days 5
-```
-
-This creates train/test splits with:
-- **Embargo periods** - Prevent look-ahead bias
-- **Purging** - Remove overlapping samples
-- **Deterministic splits** - Reproducible across runs
-
-## Data Format
-
-### Input (Raw)
-- 1-minute OHLCV with bid/ask quotes
-- UTC timestamps
-- Symbol-specific directories
-
-### Output (Features)
-- Returns, volatility, RSI, moving averages
-- Bid-ask spread and volume imbalance
-- Forward return labels with classification
-- All features are causal (no future data)
-
-## Development
-
-Run tests:
-```bash
+autotrading pipeline   # generate, normalize, align, features, inventory
+autotrading labels     # add forward-return labels
+autotrading validate   # check the stage outputs
+autotrading splits --train-size 3600 --test-size 900 --embargo 60
 pytest tests/
 ```
 
-Type checking:
-```bash
-mypy src/
-```
+Each step also runs on its own, for example `autotrading generate` or `autotrading features`. Sizes in `splits` are in bars. Outputs land under `data/`, which is generated locally and ignored by git.
 
-Code formatting:
-```bash
-black scripts/ src/ tests/
-```
+Settings live in `pipeline_config.json` at the repository root: input and output folders, alignment strategy, feature windows and the label horizon.
 
 ## Status
 
-- The Python pipeline under `src/pipeline/` and `scripts/` is the working part: it runs end to end on synthetic data and has a pytest suite.
-- On the bundled synthetic data the alignment check reports `any_missing`, because the generated symbols do not share every timestamp. That is the validator doing its job, not a crash.
-- `src/core`, `src/agents`, `packages/` and `apps/` hold an earlier TypeScript agent-runner scaffold that the pipeline does not depend on.
-- No market data or trained models are included; `data/` is generated locally.
+- The Python pipeline in `src/pipeline/` and `scripts/` runs end to end on the synthetic data and has a pytest suite.
+- On that synthetic data the alignment check reports `any_missing`, because the generated symbols do not share every timestamp. That is the validator doing its job, not a crash.
+- No market data and no trained models are included.
+
+## About the data
+
+All data here is synthetic and generated by the scripts in this repository. Nothing comes from a broker, an employer or a customer.
 
 ## License
 
-MIT License - see LICENSE file for details.
+MIT. See [LICENSE](LICENSE).
