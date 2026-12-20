@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "autotrading-pipeline"
 version = "0.1.0"
-description = "High-integrity autotrading dataset pipeline with temporal consistency and zero information leakage"
+description = "FX dataset pipeline with causal features and embargoed walk-forward splits"
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}
